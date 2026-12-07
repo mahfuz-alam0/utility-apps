@@ -23,6 +23,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd build
-          gh release create "$GITHUB_REF_NAME" ClipboardManager.dmg Prompter.dmg Adwall.dmg Borno.dmg Vitals.dmg \
+          gh release create "$GITHUB_REF_NAME" Kept.dmg Prompter.dmg Adwall.dmg Borno.dmg Vitals.dmg \
             --generate-notes \
             --notes "Builds are ad-hoc signed, not notarized. First open: right-click the app, then Open."

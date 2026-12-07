@@ -36,6 +36,7 @@ final class Settings: ObservableObject {
     /// Folder that gets a PNG copy of every recorded image; "" = off
     @Published var saveFolder: String { didSet { d.set(saveFolder, forKey: "saveFolder") } }
     @Published var paused: Bool { didSet { d.set(paused, forKey: "paused") } }
+    @Published var ctrlClickAsLeft: Bool { didSet { d.set(ctrlClickAsLeft, forKey: "ctrlClickAsLeft") } }
     @Published var showTimestamps: Bool { didSet { d.set(showTimestamps, forKey: "showTimestamps") } }
     @Published var openAtCaret: Bool { didSet { d.set(openAtCaret, forKey: "openAtCaret") } }
     @Published var theme: Theme { didSet { d.set(theme.rawValue, forKey: "theme") } }
@@ -66,6 +67,7 @@ final class Settings: ObservableObject {
         ignoreSecrets = defaults.bool(forKey: "ignoreSecrets")
         saveFolder = defaults.string(forKey: "saveFolder") ?? ""
         paused = defaults.bool(forKey: "paused")
+        ctrlClickAsLeft = defaults.bool(forKey: "ctrlClickAsLeft")
         showTimestamps = defaults.bool(forKey: "showTimestamps")
         openAtCaret = defaults.bool(forKey: "openAtCaret")
         theme = Theme(rawValue: defaults.integer(forKey: "theme")) ?? .system

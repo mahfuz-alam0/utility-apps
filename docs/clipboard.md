@@ -1,6 +1,6 @@
-# Clipboard Manager
+# Kept
 
-Win+V-style clipboard history for macOS. Swift, AppKit + SwiftUI, no dependencies.
+Win+V-style clipboard history for macOS (formerly Clipboard Manager; bundle id, executable and data folder keep the old name so existing history, settings and permissions carry over). Swift, AppKit + SwiftUI, no dependencies.
 
 ## Target platform
 
@@ -21,7 +21,7 @@ Menu-bar agent (`LSUIElement`, no Dock icon). One target, one file per component
 
 | File | Role |
 |---|---|
-| [main.swift](../Sources/ClipboardManager/main.swift) | App entry, status-item menu (Show / Pause / Clear / Quit), wiring |
+| [main.swift](../Sources/ClipboardManager/main.swift) | App entry, status-item menu (Show / Pause / Ctrl-Click as Left Click / Clear / Quit), wiring |
 | [Monitor.swift](../Sources/ClipboardManager/Monitor.swift) | Polls `NSPasteboard.changeCount` every 0.4 s; skips paused, own writes, concealed types |
 | [Store.swift](../Sources/ClipboardManager/Store.swift) | History (pinned first, then newest; dedupe, size cap), JSON + PNG persistence, thumbnails |
 | [Settings.swift](../Sources/ClipboardManager/Settings.swift) | All preferences (UserDefaults-backed): limit, theme, shortcut, privacy, login item |
@@ -31,6 +31,7 @@ Menu-bar agent (`LSUIElement`, no Dock icon). One target, one file per component
 | [Popup.swift](../Sources/ClipboardManager/Popup.swift) | Non-activating `NSPanel`, vibrancy, SwiftUI list, keyboard handling, positioning |
 | [Emoji.swift](../Sources/ClipboardManager/Emoji.swift) | Emoji list built from `Unicode.Scalar.Properties` |
 | [Paste.swift](../Sources/ClipboardManager/Paste.swift) | Simulated ⌘V via `CGEvent` |
+| [CtrlClick.swift](../Sources/ClipboardManager/CtrlClick.swift) | Optional (menu toggle, off by default): event tap strips ⌃ from left-mouse events so ⌃-click is a plain left click, not a right click |
 
 Flow: hotkey → remember frontmost app → caret rect (else mouse) → show panel. Panel is key but the app never activates, so the target app stays frontmost. Enter/click → write item to pasteboard (mark `ownChange`) → hide → move item to top of its group → 80 ms later post ⌘V.
 
@@ -40,10 +41,10 @@ Data: `~/Library/Application Support/ClipboardManager/history.json` + `images/*.
 
 | Permission | Why | How requested |
 |---|---|---|
-| Accessibility | Posting ⌘V and reading caret position | `AXIsProcessTrustedWithOptions` prompt at launch. Grant in System Settings → Privacy & Security → Accessibility |
-| Input Monitoring | **Not needed.** Hotkey uses Carbon (no event tap); ⌘V is posted, not listened to | — |
+| Accessibility | Posting ⌘V, reading caret position, and the Ctrl-Click event tap | `AXIsProcessTrustedWithOptions` prompt at launch. Grant in System Settings → Privacy & Security → Accessibility |
+| Input Monitoring | **Not needed.** Hotkey uses Carbon; ⌘V is posted, not listened to; the Ctrl-Click tap modifies events, which Accessibility covers | — |
 
-Without Accessibility the popup still works but falls back to the mouse position and pasting fails silently (item is on the clipboard, press ⌘V yourself).
+Without Accessibility the popup still works but falls back to the mouse position and pasting fails silently (item is on the clipboard, press ⌘V yourself). Turning on Ctrl-Click without it shows the prompt and the item switches back off; turn it on again after granting.
 
 ## UI spec
 
@@ -78,7 +79,7 @@ Pinned items don't count toward the limit and survive Clear. Turning "Keep histo
 Needs the Swift toolchain only (Command Line Tools is enough; Xcode not required).
 
 ```sh
-./bundle.sh clipboard   # builds .build/ClipboardManager.app + build/ClipboardManager.dmg; does not launch or install (open the .app or drag it from the dmg yourself, grant Accessibility when prompted)
+./bundle.sh clipboard   # builds .build/Kept.app + build/Kept.dmg; does not launch or install (open the .app or drag it from the dmg yourself, grant Accessibility when prompted)
 swift test      # store/settings tests: dedupe, pin, cap, persistence, clamp
 ```
 

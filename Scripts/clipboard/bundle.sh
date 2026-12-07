@@ -2,7 +2,7 @@
 # Notarize: SIGN_ID="Developer ID Application: Name (TEAMID)" NOTARY_PROFILE=<keychain profile> ./bundle.sh clipboard
 # Version: Scripts/clipboard/VERSION; build number = git commit count.
 #   ./bundle.sh clipboard app   .app only
-# Builds .build/ClipboardManager.app + build/ClipboardManager.dmg (menu-bar agent, no Dock icon). Does not launch or install.
+# Builds .build/Kept.app + build/Kept.dmg (menu-bar agent, no Dock icon). Does not launch or install.
 set -e
 cd "$(dirname "$0")/../.."
 ARCHS="--arch arm64 --arch x86_64"
@@ -12,7 +12,7 @@ BIN=$(swift build -c release $ARCHS --show-bin-path)
 VERSION=$(tr -d '[:space:]' < Scripts/clipboard/VERSION)
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 if [ -n "$NOTARY_PROFILE" ] && [ -z "$SIGN_ID" ]; then echo "NOTARY_PROFILE needs SIGN_ID (a Developer ID Application identity)" >&2; exit 1; fi
-APP=.build/ClipboardManager.app  # not in build/, so build/ holds only the .dmg
+APP=.build/Kept.app  # not in build/, so build/ holds only the .dmg
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/ClipboardManager" "$APP/Contents/MacOS/"
@@ -23,8 +23,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>com.local.ClipboardManager</string>
-  <key>CFBundleName</key><string>ClipboardManager</string>
-  <key>CFBundleDisplayName</key><string>Clipboard Manager</string>
+  <key>CFBundleName</key><string>Kept</string>
+  <key>CFBundleDisplayName</key><string>Kept</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>ClipboardManager</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -45,6 +45,6 @@ echo "built $APP ($VERSION, build $BUILD)"
 [ "$1" = app ] && exit 0  # .app only
 
 Scripts/clipboard/make-dmg.sh "$APP"
-if [ -n "$SIGN_ID" ]; then codesign --force --timestamp -s "$SIGN_ID" build/ClipboardManager.dmg; fi
-Scripts/notarize.sh build/ClipboardManager.dmg
+if [ -n "$SIGN_ID" ]; then codesign --force --timestamp -s "$SIGN_ID" build/Kept.dmg; fi
+Scripts/notarize.sh build/Kept.dmg
 

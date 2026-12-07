@@ -1,20 +1,20 @@
 #!/bin/sh
-# Usage: [NAME="Volume Name"] [BG=background.png] Scripts/clipboard/make-dmg.sh .build/ClipboardManager.app
+# Usage: [NAME="Volume Name"] [BG=background.png] Scripts/clipboard/make-dmg.sh .build/Kept.app
 # Builds build/<App>.dmg: drag-to-Applications installer window (660x400, background art, volume icon from the app's AppIcon.icns).
-# Defaults are Clipboard Manager's; Adwall overrides NAME and BG.
+# Defaults are Kept's; Adwall overrides NAME and BG.
 # Window layout is set through Finder (AppleScript); macOS may ask once to let your terminal/editor control Finder.
 set -e
 cd "$(dirname "$0")/../.."
 APP=$1
 ITEM=$(basename "$APP")
-NAME=${NAME:-Clipboard Manager}
+NAME=${NAME:-Kept}
 BG=${BG:-Resources/clipboard/dmg-background.png}
 OUT=build/${ITEM%.app}.dmg
 RW=build/rw.dmg
 STAGE=build/dmg
 MNT="/Volumes/$NAME"
 
-# a mounted copy (e.g. the previous installer) would make the new volume mount as "Clipboard Manager 1"
+# a mounted copy (e.g. the previous installer) would make the new volume mount as "Kept 1"
 hdiutil detach -quiet "$MNT" 2>/dev/null || hdiutil detach -quiet -force "$MNT" 2>/dev/null || true
 rm -rf "$STAGE" "$RW" "$OUT"
 mkdir -p "$STAGE/.background"

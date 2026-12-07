@@ -1,6 +1,6 @@
 #!/bin/sh
 # One entry point for all apps (each has its own script in Scripts/<app>/).
-#   ./bundle.sh clipboard             only Clipboard Manager (.app + .dmg)
+#   ./bundle.sh clipboard             only Kept (.app + .dmg)
 #   ./bundle.sh prompter              only Prompter (.app + .dmg)
 #   ./bundle.sh prompter install      only Prompter, install to /Applications and launch (also: prompter app = .app only)
 #   ./bundle.sh adwall                only Adwall (.app + .dmg); adwall app = .app only; adwall install = .app, install to /Applications and launch

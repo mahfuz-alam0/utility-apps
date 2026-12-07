@@ -63,8 +63,8 @@ func drawBackground() {
         let size = text.size(withAttributes: attrs)
         text.draw(at: NSPoint(x: (660 - size.width) / 2, y: 400 - y - size.height / 2), withAttributes: attrs)
     }
-    centered("Install Clipboard Manager", y: 56, font: .systemFont(ofSize: 26, weight: .bold), color: hex(0x080C12), kern: -0.4)
-    centered("Drag Clipboard Manager into your Applications folder", y: 88, font: .systemFont(ofSize: 14), color: hex(0x72767A))
+    centered("Install Kept", y: 56, font: .systemFont(ofSize: 26, weight: .bold), color: hex(0x080C12), kern: -0.4)
+    centered("Drag Kept into your Applications folder", y: 88, font: .systemFont(ofSize: 14), color: hex(0x72767A))
 
     // arrow, vertically centered on the icons (y = 190 from top)
     let arrow = NSBezierPath()

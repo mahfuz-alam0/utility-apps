@@ -45,7 +45,7 @@ git tag v0.1.0 && git push origin v0.1.0
 
 ## Good first issues
 
-- Clipboard Manager: text search, per-app ignore list, emoji skin tones/categories/recents, store files and rich text.
+- Kept: text search, per-app ignore list, emoji skin tones/categories/recents, store files and rich text.
 - Borno: settings window, fixed (non-phonetic) layouts, conjuncts beyond Avro's table.
 - Any app: tests for the GUI-only paths listed under "Known limitations" in its doc.
 
