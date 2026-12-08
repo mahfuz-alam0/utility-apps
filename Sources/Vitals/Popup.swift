@@ -478,7 +478,8 @@ struct DetailPage: View {
 
       if t != nil {
         Tile(title: "Temperature", note: "last 5 min") {
-          Trace(values: history.temperature, range: around(history.temperature, minSpan: 10), color: .cpuTint).frame(height: 50)
+          Trace(values: history.temperature, range: around(history.temperature, minSpan: 10), color: .cpuTint,
+                label: { "\(Int($0))°" }).frame(height: 56)
           HStack {
             Text("low " + (history.temperature.min().map { "\(Int($0.rounded()))°" } ?? "–"))
             Spacer()
@@ -495,7 +496,8 @@ struct DetailPage: View {
           Legend(color: .cpuTint.opacity(0.5), label: "System", value: percent(load.system))
           Legend(color: .white.opacity(0.15), label: "Idle", value: percent(1 - load.total))
         }
-        Trace(values: history.load, range: 0...100, color: .cpuTint).frame(height: t == nil ? 60 : 34).padding(.top, 2)
+        Trace(values: history.load, range: 0...100, color: .cpuTint, label: { "\(Int($0))%" })
+          .frame(height: t == nil ? 60 : 44).padding(.top, 2)
       }
     }
   }
@@ -541,7 +543,7 @@ struct DetailPage: View {
       }
 
       Tile(title: "Pressure", note: "last 5 min") {
-        Trace(values: history.pressure, range: 0...100, color: .memTint).frame(height: 40)
+        Trace(values: history.pressure, range: 0...100, color: .memTint, label: { "\(Int($0))%" }).frame(height: 48)
       }
     }
   }
@@ -560,11 +562,8 @@ struct DetailPage: View {
         }
       }
       Tile(title: "Activity", note: "last 5 min") {
-        ZStack {
-          Trace(values: history.down, range: netRange(history), color: .netTint)
-          Trace(values: history.up, range: netRange(history), color: .upTint, fill: false)
-        }
-        .frame(height: 96)
+        Trace(values: history.down, range: netRange(history), color: .netTint, over: (history.up, .upTint), label: speed)
+          .frame(height: 96)
         HStack(spacing: 12) {
           Legend(color: .netTint, label: "Peak down", value: speed(history.down.max() ?? 0))
           Legend(color: .upTint, label: "Peak up", value: speed(history.up.max() ?? 0))
@@ -703,41 +702,68 @@ struct Legend: View {
   }
 }
 
+/// Round-number gridline values inside `range`, three to five of them: 0/50/100, 40/50/60/70, 0/5k/…/20k.
+func ticks(_ range: ClosedRange<Double>) -> [Double] {
+  let raw = (range.upperBound - range.lowerBound) / 4
+  guard raw > 0 else { return [] }
+  let mag = pow(10, (log10(raw)).rounded(.down))
+  let step = [1.0, 2, 5, 10].map { $0 * mag }.first { $0 >= raw * 0.999 } ?? 10 * mag
+  return Array(stride(from: (range.lowerBound / step).rounded(.up) * step, through: range.upperBound + step * 1e-6, by: step))
+}
+
 /// Live trace, newest on the right, filling in from the right as history builds up.
+/// With `label`, draws labeled gridlines (scale in a trailing gutter); without, a bare sparkline over a dashed floor.
 struct Trace: View {
   let values: [Double]
   let range: ClosedRange<Double>
   let color: Color
   var fill = true
+  var over: (values: [Double], color: Color)?  // a second, unfilled line on the same scale
+  var label: ((Double) -> String)?
 
   var body: some View {
     Canvas { ctx, size in
-      var floor = Path()
-      floor.move(to: CGPoint(x: 0, y: size.height - 0.5))
-      floor.addLine(to: CGPoint(x: size.width, y: size.height - 0.5))
-      ctx.stroke(floor, with: .color(.white.opacity(0.08)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
-      guard values.count > 1 else { return }
-      let width = size.width - 3  // room for the end dot
-      let step = width / CGFloat(History.length - 1)
-      let start = width - step * CGFloat(values.count - 1)
       let span = max(range.upperBound - range.lowerBound, 1e-9)
-      let points = values.enumerated().map { i, v in
-        CGPoint(x: start + step * CGFloat(i), y: 2 + (size.height - 4) * (1 - CGFloat(min(max((v - range.lowerBound) / span, 0), 1))))
+      func y(_ v: Double) -> CGFloat { 2 + (size.height - 4) * (1 - CGFloat(min(max((v - range.lowerBound) / span, 0), 1))) }
+      func dashed(_ y: CGFloat, to x: CGFloat) {
+        var line = Path()
+        line.move(to: CGPoint(x: 0, y: y))
+        line.addLine(to: CGPoint(x: x, y: y))
+        ctx.stroke(line, with: .color(.white.opacity(0.08)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
       }
-      var line = Path()
-      line.addLines(points)
-      if fill {
-        var area = line
-        area.addLine(to: CGPoint(x: width, y: size.height))
-        area.addLine(to: CGPoint(x: start, y: size.height))
-        area.closeSubpath()
-        ctx.fill(area, with: .linearGradient(Gradient(colors: [color.opacity(0.3), color.opacity(0)]),
-                                             startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+      var width = size.width - 3  // room for the end dot
+      if let label {
+        let marks = ticks(range).map { ($0, ctx.resolve(Text(label($0)).font(.system(size: 9)).monospacedDigit().foregroundStyle(Color.text3))) }
+        width -= (marks.map { $0.1.measure(in: size).width }.max() ?? 0) + 6
+        for (v, text) in marks {
+          dashed(y(v).rounded() - 0.5, to: width + 3)
+          ctx.draw(text, at: CGPoint(x: size.width, y: min(max(y(v), 6), size.height - 6)), anchor: .trailing)
+        }
+      } else {
+        dashed(size.height - 0.5, to: size.width)
       }
-      ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
-      if let last = points.last {
-        ctx.fill(Path(ellipseIn: CGRect(x: last.x - 2.5, y: last.y - 2.5, width: 5, height: 5)), with: .color(color))
+      let step = width / CGFloat(History.length - 1)
+      func plot(_ values: [Double], _ color: Color, fill: Bool) {
+        guard values.count > 1 else { return }
+        let start = width - step * CGFloat(values.count - 1)
+        let points = values.enumerated().map { i, v in CGPoint(x: start + step * CGFloat(i), y: y(v)) }
+        var line = Path()
+        line.addLines(points)
+        if fill {
+          var area = line
+          area.addLine(to: CGPoint(x: width, y: size.height))
+          area.addLine(to: CGPoint(x: start, y: size.height))
+          area.closeSubpath()
+          ctx.fill(area, with: .linearGradient(Gradient(colors: [color.opacity(0.3), color.opacity(0)]),
+                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+        }
+        ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        if let last = points.last {
+          ctx.fill(Path(ellipseIn: CGRect(x: last.x - 2.5, y: last.y - 2.5, width: 5, height: 5)), with: .color(color))
+        }
       }
+      plot(values, color, fill: fill)
+      if let over { plot(over.values, over.color, fill: false) }
     }
   }
 }

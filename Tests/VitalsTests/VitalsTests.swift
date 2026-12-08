@@ -112,3 +112,11 @@ import Testing
     if let temp = Thermometer()?.read() { #expect((1..<150).contains(temp)) }
   #endif
 }
+
+@Test func gridlinesLandOnRoundNumbers() {
+  #expect(ticks(0...100) == [0, 50, 100])
+  #expect(ticks(39...75) == [40, 50, 60, 70])
+  #expect(ticks(36...48) == [40, 45])
+  #expect(ticks(0...20_000) == [0, 5_000, 10_000, 15_000, 20_000])
+  #expect(ticks(5...5) == [])
+}
