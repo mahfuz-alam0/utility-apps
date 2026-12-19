@@ -7,7 +7,7 @@ import Combine
 // and memory as gauges sit as bars under the temperature.
 
 @MainActor
-private final class App: NSObject, NSApplicationDelegate {
+private final class App: NSObject, NSApplicationDelegate, NSViewToolTipOwner {
   private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   private let monitor = Monitor()
   private let prefs = Prefs()
@@ -15,6 +15,7 @@ private final class App: NSObject, NSApplicationDelegate {
   // Re-setting an unchanged image still relayouts the status item; that was most of the app's CPU, so skip it.
   private var shown: [Part]?
   private var watch: AnyCancellable?
+  private var tipArea = NSRect.zero
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     if let id = Bundle.main.bundleIdentifier, NSRunningApplication.runningApplications(withBundleIdentifier: id).count > 1 {
@@ -32,7 +33,13 @@ private final class App: NSObject, NSApplicationDelegate {
 
   private func render(_ s: Sample, _ display: [Metric: Display]) {
     guard let button = item.button else { return }
-    button.toolTip = MenuBar.summary(s)
+    // Never button.toolTip = …: assigning it on every sample re-shows a tooltip that is still fading out, at the cursor,
+    // wherever that is by now. Registered once per size instead; AppKit asks for the text when it shows it.
+    if button.bounds != tipArea {
+      tipArea = button.bounds
+      button.removeAllToolTips()
+      button.addToolTip(tipArea, owner: self, userData: nil)
+    }
     let parts = MenuBar.parts(s, display)
     guard parts != shown else { return }
     shown = parts
@@ -40,6 +47,10 @@ private final class App: NSObject, NSApplicationDelegate {
       ? NSImage(systemSymbolName: "waveform.path.ecg", accessibilityDescription: "Vitals")  // everything off: still clickable
       : MenuBar.image(parts)
     button.setAccessibilityLabel("Vitals: " + MenuBar.summary(s))
+  }
+
+  func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+    MenuBar.summary(monitor.sample)
   }
 
   @objc private func toggle() {
